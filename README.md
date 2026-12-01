@@ -87,8 +87,7 @@ NG_MITIGATE=0 ryu-manager --ofp-tcp-listen-port 6633 controller.py
 
 Once Ryu has started, run `sudo python3 topology.py` in terminal 2 as before.
 
-At the `mininet>` prompt, open a terminal for `h7` with the `xterm` command from
-Lab 7.
+At the `mininet>` prompt, open a terminal for `h7` with the `xterm` command.
 
 ```text
 xterm h7
