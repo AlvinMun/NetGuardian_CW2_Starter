@@ -87,18 +87,32 @@ NG_MITIGATE=0 ryu-manager --ofp-tcp-listen-port 6633 controller.py
 
 Once Ryu has started, run `sudo python3 topology.py` in terminal 2 as before.
 
-At the `mininet>` prompt, start the TCP service on `h7` and run the three traffic
-experiments in order.
+At the `mininet>` prompt, open a terminal for `h7` with the `xterm` command from
+Lab 7.
 
 ```text
-h7 python3 traffic_generator.py serve >/tmp/netguardian-h7.log 2>&1 &
-h7 cat /tmp/netguardian-h7.log
+xterm h7
+```
+
+In the new `h7` window, run the TCP service from the same `Codes` directory.
+Leave that window open when it prints `READY`.
+
+```bash
+python3 traffic_generator.py serve
+```
+
+Go back to the original `mininet>` prompt and run the three traffic experiments
+in order. Their results appear in that terminal.
+
+```text
 h1 python3 traffic_generator.py generate icmp --source=h1 --destination=h7 --rate=1 --duration=3
 h1 python3 traffic_generator.py generate tcp --source=h1 --destination=h7 --rate=1 --duration=3
 h8 python3 traffic_generator.py generate tcp --source=h8 --destination=h7 --rate=5 --duration=4.5
-h7 kill $!
-exit
 ```
+
+When the experiments finish, press `Ctrl+C` in the `h7` window to stop the service.
+Close that window, enter `exit` at the `mininet>` prompt, and press `Ctrl+C` in
+terminal 1 to stop Ryu.
 
 The controller prints its `Results directory` in terminal 1 at startup. After
 stopping Ryu, run the following command from `Codes`. Replace `run-XXXXXX` with
@@ -123,38 +137,62 @@ Once Ryu has started, launch the topology in terminal 2.
 sudo python3 topology.py
 ```
 
-Run the low-rate test first at the `mininet>` prompt.
+At the `mininet>` prompt, open the server window with `xterm h7`. In the `h7`
+window, run the service from the `Codes` directory and wait for `READY`.
+
+```bash
+python3 traffic_generator.py serve
+```
+
+Leave the service running and run the low-rate test at the original
+`mininet>` prompt.
 
 ```text
-h7 python3 traffic_generator.py serve >/tmp/netguardian-h7.log 2>&1 &
 h8 python3 traffic_generator.py generate tcp --source=h8 --destination=h7 --rate=1 --duration=3
 ```
 
-The low-rate traffic should pass. In terminal 3, start refreshing the `s3` flow
-table so you can see the temporary DROP rule with priority 200 when it appears.
+The low-rate traffic should pass. In terminal 3, run the Lab 9 flow-table
+command once before the controlled workload. Keep the terminal ready to repeat
+the command when the controller reports `DROP confirmed` and after it reports
+`DROP removed`.
 
 ```bash
-sudo watch -n 0.5 ovs-ofctl -O OpenFlow13 dump-flows s3
+sudo ovs-ofctl -O OpenFlow13 dump-flows s3
 ```
 
-At the `mininet>` prompt, start continuous pings from both hosts, then run the
-controlled TCP health-check workload.
+At the `mininet>` prompt, open separate windows for the two test hosts.
 
 ```text
-h1 ping -D -i 0.5 -c 31 h7 >/tmp/netguardian-h1-ping.log 2>&1 &
-h8 ping -D -i 0.5 -c 31 h7 >/tmp/netguardian-h8-ping.log 2>&1 &
+xterm h1
+xterm h8
+```
+
+In each host window, start a ping to the server IP. Leave both windows running
+to see which connection stays available during mitigation.
+
+```bash
+ping 10.0.3.40
+```
+
+Run the controlled TCP health checks from the original `mininet>` prompt.
+
+```text
 h8 python3 traffic_generator.py generate tcp --source=h8 --destination=h7 --rate=5 --duration=4.5
 ```
 
 Terminal 1 shows `ALERT`, `DROP confirmed`, and `DROP removed`. The controller saves
-these events in `security_events.csv` in the `Results directory`. Check `h8`
-connectivity again after the rule expires.
+these events in `security_events.csv` in the `Results directory`. While the
+priority-200 DROP is active, the `h1` ping continues and the replies to `h8` pause.
+After the rule expires, replies to `h8` resume. Confirm recovery at the
+`mininet>` prompt.
 
 ```text
 h8 ping -c 3 h7
-h7 kill $!
-exit
 ```
+
+Press `Ctrl+C` in the three host windows to stop the two pings and the TCP service.
+Close the host windows, enter `exit` at the `mininet>` prompt, and press
+`Ctrl+C` in terminal 1 to stop Ryu.
 
 ## Task 5 - Run the integrated demo and five performance trials
 
